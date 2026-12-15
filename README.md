@@ -2,6 +2,8 @@
 
 Vlastní platforma pro automatizaci Instagram konverzací (podobná ManyChatu). Přijímá zprávy, komentáře a reakce na Stories přes **oficiální Instagram API**, vyhodnocuje automatizace z vizuálního editoru a odpovídá 24/7 – provozovaná na bezplatném tarifu Cloudflare.
 
+> **Online demo:** <https://ggbosky.github.io/manychat/> – statická ukázka na GitHub Pages. Celý server (engine, API, cron) v ní běží přímo v prohlížeči nad SQLite/WebAssembly, data zůstávají jen ve vašem prohlížeči a Instagram v ní připojit nelze (jen testovací účet + simulátor). Ostrý provoz = nasazení na Cloudflare podle návodu níže. Demo se přestaví příkazem `npm run publish:demo` (výstup do složky `demo/`).
+>
 > Technická analýza (podporované funkce API, limity, rizika, architektura): [`docs/ANALYZA.md`](docs/ANALYZA.md) · Přehled API: [`docs/API.md`](docs/API.md)
 
 ---

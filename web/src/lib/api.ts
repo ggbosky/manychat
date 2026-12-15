@@ -1,4 +1,9 @@
 /** Fetch wrapper for the FlowDesk API: JSON, CSRF header, typed errors. */
+
+/** Static demo build (GitHub Pages): requests are served by the in-browser server, see src/demo. */
+export const DEMO = import.meta.env.VITE_DEMO === "1";
+const send = (path: string, init: RequestInit): Promise<Response> =>
+  DEMO ? import("@demo/runtime").then((m) => m.demoFetch(path, init)) : fetch(path, init);
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -20,7 +25,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   if (opts.body !== undefined) headers["content-type"] = "application/json";
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, { method, headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined, credentials: "same-origin", signal: opts.signal });
+    res = await send(`/api${path}`, { method, headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined, credentials: "same-origin", signal: opts.signal });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
     throw new ApiError("Nelze se spojit se serverem. Zkontrolujte připojení k internetu.", 0, "network");
@@ -47,7 +52,7 @@ export function aApi<T = any>(path: string, opts?: Parameters<typeof api>[1]): P
 
 /** Triggers a file download from an authenticated GET endpoint. */
 export async function download(path: string, filename: string) {
-  const res = await fetch(`/api${path}`, { credentials: "same-origin" });
+  const res = await send(`/api${path}`, { credentials: "same-origin" });
   if (!res.ok) {
     const d = await res.json().catch(() => null);
     throw new ApiError(d?.error ?? `Chyba ${res.status}`, res.status);

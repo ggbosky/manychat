@@ -121,7 +121,7 @@ function Conversation({ id, onBack }: { id: string; onBack: () => void }) {
     if (cv?.unread_count && canEdit) aApi(`/conversations/${id}/read`, { body: {} }).catch(() => {});
   }, [cv?.unread_count, id, canEdit]);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
+    end.current?.scrollTo({ top: end.current.scrollHeight });
   }, [q.data?.messages?.length]);
 
   if (q.isLoading) return <div className="flex h-full items-center justify-center"><Spinner /></div>;
@@ -177,7 +177,7 @@ function Conversation({ id, onBack }: { id: string; onBack: () => void }) {
           </div>
         )}
 
-        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-canvas/40 px-4 py-4">
+        <div ref={end} className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-canvas/40 px-4 py-4">
           {messages.length === 100 && <p className="text-center text-[11px] text-muted">Zobrazeno posledních 100 zpráv.</p>}
           {messages.map((m: any, i: number) => {
             const out = m.direction === "out";
@@ -212,8 +212,7 @@ function Conversation({ id, onBack }: { id: string; onBack: () => void }) {
               </div>
             );
           })}
-          <div ref={end} />
-        </div>
+          </div>
 
         {canEdit && (
           <div className="border-t border-line p-3">

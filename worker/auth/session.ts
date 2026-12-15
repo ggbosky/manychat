@@ -5,6 +5,10 @@ import { randomToken, sha256Hex } from "../lib/crypto";
 import { DAY, HOUR, now } from "../lib/util";
 
 export const SESSION_COOKIE = "fd_session";
+/** Demo build only (see Env.DEMO_MODE). */
+export const DEMO_SESSION_HEADER = "x-fd-demo-session";
+const sessionToken = (c: Context<AppEnv>) =>
+  getCookie(c, SESSION_COOKIE) ?? (c.env.DEMO_MODE === "true" ? c.req.header(DEMO_SESSION_HEADER) : undefined);
 const SESSION_TTL = 30 * DAY;
 
 const isSecure = (c: Context) => new URL(c.req.url).protocol === "https:";
@@ -25,10 +29,11 @@ export async function createSession(c: Context<AppEnv>, userId: string): Promise
     path: "/",
     maxAge: SESSION_TTL / 1000,
   });
+  if (c.env.DEMO_MODE === "true") c.header(DEMO_SESSION_HEADER, token);
 }
 
 export async function loadSession(c: Context<AppEnv>): Promise<{ user: SessionUser; sessionId: string } | null> {
-  const token = getCookie(c, SESSION_COOKIE);
+  const token = sessionToken(c);
   if (!token || token.length > 100) return null;
   const id = await sha256Hex(token);
   const t = now();
@@ -48,7 +53,7 @@ export async function loadSession(c: Context<AppEnv>): Promise<{ user: SessionUs
 }
 
 export async function destroySession(c: Context<AppEnv>): Promise<void> {
-  const token = getCookie(c, SESSION_COOKIE);
+  const token = sessionToken(c);
   if (token) await c.env.DB.prepare(`DELETE FROM sessions WHERE id = ?`).bind(await sha256Hex(token)).run();
   deleteCookie(c, SESSION_COOKIE, { path: "/" });
 }

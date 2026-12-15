@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { fmtRelative } from "@/lib/format";
 import { t, type I18nKey } from "@/lib/i18n";
+import { DemoBanner } from "@/components/DemoBanner";
 import { applyTheme, useSession, type Account } from "@/lib/session";
 
 interface NavItem {
@@ -198,12 +199,12 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const logout = async () => {
     await api("/auth/logout", { body: {} }).catch(() => {});
     qc.clear();
-    window.location.href = "/login";
+    window.location.href = `${import.meta.env.BASE_URL}login`;
   };
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2.5 px-4 pb-3 pt-4">
-        <img src="/favicon.svg" alt="" className="size-7" />
+        <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-7" />
         <span className="text-[15px] font-semibold tracking-tight">FlowDesk</span>
       </div>
       <div className="px-3 pb-3">
@@ -275,6 +276,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
+        <DemoBanner />
         <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface/70 px-4 backdrop-blur lg:px-6">
           <button className="rounded-lg p-2 text-muted hover:bg-surface-3 lg:hidden" onClick={() => setMobile(true)} aria-label="Menu">
             <Menu className="size-5" />

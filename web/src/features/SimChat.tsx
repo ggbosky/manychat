@@ -45,7 +45,8 @@ export function SimChat({ automationId, compact }: { automationId?: string; comp
   const hasPending = (data?.runs ?? []).some((r: any) => ["waiting", "waiting_input", "retrying"].includes(r.status));
   useInterval(() => view.refetch(), hasPending ? 10_000 : null);
   useEffect(() => {
-    end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    // Scroll only the chat pane, never the whole page.
+    end.current?.scrollTo({ top: end.current.scrollHeight, behavior: "smooth" });
   }, [data?.messages?.length]);
 
   const send = async (override?: { type: "quick_reply"; text: string; payload: string }) => {
@@ -88,7 +89,7 @@ export function SimChat({ automationId, compact }: { automationId?: string; comp
           Vymazat
         </Button>
       </div>
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-canvas/50 px-4 py-4">
+      <div ref={end} className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-canvas/50 px-4 py-4">
         {messages.length === 0 && (
           <p className="py-10 text-center text-[13px] text-muted">
             {automationId ? "Napište zprávu – spustí se tato automatizace (i neuložený koncept)." : "Napište zprávu jako uživatel Instagramu. Vyhodnotí se aktivní spouštěče."}
@@ -127,7 +128,6 @@ export function SimChat({ automationId, compact }: { automationId?: string; comp
             ))}
           </div>
         )}
-        <div ref={end} />
       </div>
       {(data?.tags?.length > 0 || data?.fields?.length > 0 || data?.runs?.length > 0 || result) && (
         <div className="space-y-2 border-t border-line px-4 py-2.5 text-xs">

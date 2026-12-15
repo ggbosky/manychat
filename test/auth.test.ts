@@ -23,6 +23,14 @@ describe("authentication & authorization", () => {
     expect(foreign.status).toBe(403);
   });
 
+  it("ignores the demo session header outside the static demo build", async () => {
+    const { cookie } = await signup();
+    const token = cookie.replace(/^fd_session=/, "").split(";")[0];
+    const res = await call("GET", "/api/auth/me", { headers: { "x-fd-demo-session": token } });
+    expect(res.status).toBe(401);
+    expect((await call("GET", "/api/auth/me", { cookie })).status).toBe(200);
+  });
+
   it("validates input", async () => {
     const res = await call("POST", "/api/auth/signup", { body: { name: "", email: "bad", password: "short" } });
     expect(res.status).toBeGreaterThanOrEqual(400);

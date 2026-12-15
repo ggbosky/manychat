@@ -11,6 +11,12 @@ export interface Env {
   GRAPH_API_VERSION: string;
   PBKDF2_ITERATIONS: string;
   ALLOW_SIGNUP: string;
+  /**
+   * Only for the static in-browser demo (GitHub Pages build). Browsers drop Set-Cookie from
+   * Responses created in JS, so the demo passes the session token in a header instead.
+   * Never set this on a real deployment.
+   */
+  DEMO_MODE?: string;
   /** Comma separated webhook fields subscribed per account. */
   IG_SUBSCRIBED_FIELDS?: string;
 }

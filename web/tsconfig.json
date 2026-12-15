@@ -13,7 +13,7 @@
     "noEmit": true,
     "types": ["vite/client"],
     "baseUrl": ".",
-    "paths": { "@/*": ["src/*"], "@shared/*": ["../shared/*"] }
+    "paths": { "@/*": ["src/*"], "@shared/*": ["../shared/*"], "@demo/runtime": ["src/demo/runtime.ts"] }
   },
   "include": ["src", "../shared"]
 }

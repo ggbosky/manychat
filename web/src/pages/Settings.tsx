@@ -268,7 +268,7 @@ function DataPrivacy() {
     const r = await run("del", () => api("/auth/me/delete", { body: { password: pwd, confirm: word } }), { invalidate: [] });
     if (r) {
       toast.success("Účet byl smazán.");
-      window.location.assign("/login");
+      window.location.assign(`${import.meta.env.BASE_URL}login`);
     }
   };
   return (

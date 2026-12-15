@@ -10,13 +10,13 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle: Re
       <div className="pointer-events-none absolute -top-40 left-1/2 h-[480px] w-[780px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,var(--accent-soft),transparent)] blur-2xl" />
       <div className="relative w-full max-w-[380px] animate-pop">
         <div className="mb-8 flex flex-col items-center text-center">
-          <img src="/favicon.svg" alt="" className="mb-5 size-11" />
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="mb-5 size-11" />
           <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
           <p className="mt-1.5 text-sm text-muted">{subtitle}</p>
         </div>
         <div className="rounded-2xl border border-line bg-surface p-6 shadow-card">{children}</div>
         <p className="mt-6 text-center text-xs text-muted">
-          <a href="/privacy" className="hover:text-fg">Ochrana soukromí</a> · <a href="/terms" className="hover:text-fg">Podmínky</a>
+          <Link to="/privacy" className="hover:text-fg">Ochrana soukromí</Link> · <Link to="/terms" className="hover:text-fg">Podmínky</Link>
         </p>
       </div>
     </div>

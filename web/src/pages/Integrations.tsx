@@ -11,7 +11,7 @@ const SECRETS: { key: string; label: string; where: string }[] = [
   { key: "META_APP_SECRET", label: "Meta App Secret", where: "App settings → Basic → App secret (použije se k ověření podpisu webhooků)" },
   { key: "WEBHOOK_VERIFY_TOKEN", label: "Webhook verify token", where: "Libovolný náhodný řetězec – stejný zadáte v Meta při konfiguraci webhooku" },
   { key: "ENCRYPTION_KEY", label: "Šifrovací klíč tokenů", where: "32 náhodných bajtů v base64 (openssl rand -base64 32)" },
-  { key: "APP_URL", label: "Veřejná URL aplikace", where: "Např. https://flowdesk.vas-ucet.workers.dev (nastavuje se jako proměnná ve wrangler.jsonc)" },
+  { key: "APP_URL", label: "Veřejná URL aplikace", where: "Např. https://flowdesk.vas-ucet.workers.dev (wrangler secret put APP_URL)" },
 ];
 
 function CopyRow({ label, value }: { label: string; value: string }) {

@@ -27,7 +27,8 @@
   "vars": {
     "GRAPH_API_VERSION": "v25.0",
     "PBKDF2_ITERATIONS": "100000",
-    "ALLOW_SIGNUP": "true"
+    // First user can always sign up; set "true" only to allow further public registrations.
+    "ALLOW_SIGNUP": "false"
   },
   "observability": { "enabled": true }
 }

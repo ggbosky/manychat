@@ -7,15 +7,15 @@ import { DAY, HOUR, now } from "../lib/util";
 export const statsRoutes = new Hono<AppEnv>();
 
 /** Reads pre-aggregated counters (cheap on D1 row reads) for a time range. */
-async function series(db: D1Database, accountId: string, from: number, to: number, bucket: "hour" | "day", tzOffsetMin: number) {
+async function series(db: D1Database, accountId: string, from: number, to: number, bucket: "hour" | "day", tzOffsetMin: number, automationId = "") {
   const size = bucket === "hour" ? HOUR : DAY;
   const off = tzOffsetMin * 60_000;
   const r = await db
     .prepare(
       `SELECT ((hour + ?1) / ?2) * ?2 - ?1 AS b, metric, SUM(value) AS v FROM stats_hourly
-       WHERE account_id = ?3 AND automation_id = '' AND hour >= ?4 AND hour < ?5 GROUP BY b, metric ORDER BY b`,
+       WHERE account_id = ?3 AND automation_id = ?6 AND hour >= ?4 AND hour < ?5 GROUP BY b, metric ORDER BY b`,
     )
-    .bind(off, size, accountId, from, to)
+    .bind(off, size, accountId, from, to, automationId)
     .all<{ b: number; metric: string; v: number }>();
   return r.results;
 }
@@ -90,14 +90,12 @@ statsRoutes.get("/activity", async (c) => {
   return c.json({ runs: runs.results, inbound: inbound.results, errors: errors.results });
 });
 
-/** Per-automation time series (automation detail page). */
+/** Per-automation time series (analytics / editor). */
 statsRoutes.get("/automations/:id/stats", async (c) => {
   const acc = c.get("account");
-  const { from, to } = parseRange(c.req.query());
-  const r = await c.env.DB.prepare(
-    `SELECT (hour / ?1) * ?1 AS b, metric, SUM(value) AS v FROM stats_hourly WHERE account_id = ? AND automation_id = ? AND hour >= ? AND hour < ? GROUP BY b, metric ORDER BY b`,
-  )
-    .bind(DAY, acc.id, c.req.param("id"), from, to)
-    .all<{ b: number; metric: string; v: number }>();
-  return c.json({ series: r.results, totals: totals(r.results) });
+  const { from, to, tz, bucket } = parseRange(c.req.query());
+  const len = to - from;
+  const id = c.req.param("id");
+  const [cur, prev] = await Promise.all([series(c.env.DB, acc.id, from, to, bucket, tz, id), series(c.env.DB, acc.id, from - len, from, bucket, tz, id)]);
+  return c.json({ range: { from, to, bucket }, series: cur, totals: totals(cur), previous: totals(prev) });
 });

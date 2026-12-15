@@ -19,6 +19,7 @@ export default defineConfig(async () => {
             ENCRYPTION_KEY: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
             APP_URL: "https://flowdesk.test",
             PBKDF2_ITERATIONS: "10000",
+            ALLOW_SIGNUP: "true",
           },
         },
       }),

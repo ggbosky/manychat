@@ -45,7 +45,7 @@ describe("DM → keyword → reply (core scenario)", () => {
     expect(out).toHaveLength(1);
     expect(out[0].url).toBe(`https://graph.instagram.com/v25.0/${acc.externalId}/messages`);
     expect(out[0].auth).toBe("Bearer IGTOKEN");
-    expect(out[0].body).toEqual({ recipient: { id: "user-1" }, message: { text: "Ahoj ! Tady je ceník: https://x.cz" } });
+    expect(out[0].body).toEqual({ recipient: { id: "user-1" }, message: { text: "Ahoj! Tady je ceník: https://x.cz" } });
 
     const conv = await json(await call("GET", `/api/a/${acc.id}/conversations`, { cookie }));
     expect(conv.conversations).toHaveLength(1);

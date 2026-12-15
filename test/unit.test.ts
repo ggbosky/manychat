@@ -139,6 +139,8 @@ describe("templates", () => {
     expect(renderTemplate("Ahoj {{first_name|příteli}}!", { name: "Jan Novák" })).toBe("Ahoj Jan!");
     expect(renderTemplate("Ahoj {{first_name|příteli}}!", {})).toBe("Ahoj příteli!");
     expect(renderTemplate("{{username}} – {{field.email}}", { username: "jan", fields: { email: "j@x.cz" } })).toBe("jan – j@x.cz");
+    expect(renderTemplate("Ahoj {{first_name|}}! Jak se máš?", {})).toBe("Ahoj! Jak se máš?");
+    expect(renderTemplate("Kód: {{field.kod}} konec", {})).toBe("Kód:  konec");
   });
 });
 

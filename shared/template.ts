@@ -16,8 +16,10 @@ export const TEMPLATE_VARIABLES = [
   { token: "{{message}}", label: "Poslední zpráva" },
 ];
 
+const EMPTY = "\u0000";
+
 export function renderTemplate(text: string, vars: TemplateVars): string {
-  return text.replace(/\{\{\s*([a-zA-Z_][\w.]*)\s*(?:\|([^}]*))?\}\}/g, (_m, key: string, fallback?: string) => {
+  const out = text.replace(/\{\{\s*([a-zA-Z_][\w.]*)\s*(?:\|([^}]*))?\}\}/g, (_m, key: string, fallback?: string) => {
     let v: string | null | undefined;
     if (key === "name") v = vars.name;
     else if (key === "first_name") v = vars.name?.trim().split(/\s+/)[0];
@@ -25,6 +27,8 @@ export function renderTemplate(text: string, vars: TemplateVars): string {
     else if (key === "message") v = vars.message;
     else if (key.startsWith("field.")) v = vars.fields?.[key.slice(6)];
     const s = v == null ? "" : String(v);
-    return s || (fallback ?? "").trim();
+    return s || (fallback ?? "").trim() || EMPTY;
   });
+  // An empty variable must not leave a gap before punctuation ("Ahoj {{first_name|}}!" → "Ahoj!").
+  return out.replace(/ \u0000+(?=[!?.,:;])/g, "").replace(/\u0000/g, "");
 }

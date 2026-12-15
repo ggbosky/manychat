@@ -16,7 +16,7 @@
       "binding": "DB",
       "database_name": "flowdesk",
       // Replace with the id printed by `wrangler d1 create flowdesk` (see README).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "be287b42-3faa-4616-8fd7-00b07cbbbaaa",
       "migrations_dir": "migrations"
     }
   ],

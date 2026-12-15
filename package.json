@@ -12,6 +12,7 @@
     "test": "vitest run",
     "db:migrate:local": "wrangler d1 migrations apply flowdesk --local",
     "db:migrate:remote": "wrangler d1 migrations apply flowdesk --remote",
+    "deploy:embedded": "npm run build:web && node scripts/embed-assets.mjs && wrangler d1 migrations apply flowdesk --remote -c wrangler.embedded.jsonc && wrangler deploy -c wrangler.embedded.jsonc",
     "deploy": "npm run build && wrangler d1 migrations apply flowdesk --remote && wrangler deploy",
     "build:demo": "vite build --config web/vite.config.ts --mode demo",
     "publish:demo": "npm run build:demo && rm -rf demo && cp -r dist/demo demo"

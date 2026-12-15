@@ -1,0 +1,16 @@
+# Copy to .dev.vars for local development (never commit .dev.vars).
+# Production: set each with `wrangler secret put NAME`.
+
+# 32 random bytes, base64 – encrypts Instagram tokens in the database.
+# Generate: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+ENCRYPTION_KEY=
+
+# Instagram app (Meta App Dashboard → Instagram → API setup with Instagram login)
+IG_APP_ID=
+IG_APP_SECRET=
+# Meta App Secret (App settings → Basic). Used as a second candidate for webhook signatures.
+META_APP_SECRET=
+# Any random string; the same value goes into the Meta webhook configuration.
+WEBHOOK_VERIFY_TOKEN=
+# Public base URL of the app, e.g. https://flowdesk.<your-subdomain>.workers.dev
+APP_URL=http://localhost:8787

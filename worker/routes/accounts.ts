@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { requireAccount, requireRole } from "../auth/middleware";
 import { clientIp, loadSession } from "../auth/session";
-import { fbGetIgSubscriptions, fbGrantedInstagramIds, fbSubscribeIg, authorizeUrl, exchangeCode, exchangeLongLived, fbAuthorizeUrl, fbExchangeCode, fbGetIgProfile, fbGetSubscriptions, fbListPages, fbLongLived, fbMode, fbSubscribePage, getMe, getSubscriptions, graphVersion, subscribeApp } from "../channels/instagram/api";
+import { fbDescribeToken, fbGetIgSubscriptions, fbGrantedInstagramIds, fbSubscribeIg, authorizeUrl, exchangeCode, exchangeLongLived, fbAuthorizeUrl, fbExchangeCode, fbGetIgProfile, fbGetSubscriptions, fbListPages, fbLongLived, fbMode, fbSubscribePage, getMe, getSubscriptions, graphVersion, subscribeApp } from "../channels/instagram/api";
 import type { AppEnv } from "../env";
 import { refreshAccountToken } from "../jobs/cron";
 import { decryptSecret, encryptSecret, newId, randomToken } from "../lib/crypto";
@@ -252,7 +252,7 @@ async function connectViaFacebook(
     if (!pages.length)
       throw new ApiError(
         400,
-        `Nenalezen žádný přiřazený Instagram profesionální účet (stránek: ${allPages.length}, přiřazených Instagram účtů: ${ids.length}${detail ? `, chyba: ${detail}` : ""}). V přihlašovacím okně vyberte Instagram účet.`,
+        `Nenalezen žádný přiřazený Instagram profesionální účet (stránek: ${allPages.length}, přiřazených Instagram účtů: ${ids.length}${detail ? `, chyba: ${detail}` : ""}; ${await fbDescribeToken(env, long.access_token)}). V přihlašovacím okně vyberte Instagram účet.`,
       );
   }
   const t = now();

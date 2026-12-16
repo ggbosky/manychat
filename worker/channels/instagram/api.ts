@@ -273,3 +273,17 @@ export async function fbSubscribeIg(env: Env, igId: string, token: string) {
 export async function fbGetIgSubscriptions(env: Env, igId: string, token: string) {
   return graph<{ data?: { subscribed_fields?: string[] }[] }>(env, `/${encodeURIComponent(igId)}/subscribed_apps`, { token });
 }
+
+/** Non-secret summary of what a login token was granted (for diagnostics). */
+export async function fbDescribeToken(env: Env, userToken: string): Promise<string> {
+  try {
+    const r = await graph<{ data?: { type?: string; scopes?: string[]; granular_scopes?: { scope: string; target_ids?: string[] }[] } }>(env, "/debug_token", {
+      query: { input_token: userToken, access_token: `${env.META_APP_ID}|${env.META_APP_SECRET}` },
+    });
+    const d = r.data ?? {};
+    const g = (d.granular_scopes ?? []).map((x) => `${x.scope}:${x.target_ids?.length ?? 0}`).join(" ") || "žádné";
+    return `typ tokenu ${d.type ?? "?"}; granulární oprávnění: ${g}`;
+  } catch (e) {
+    return `debug_token selhal: ${(e as Error).message}`;
+  }
+}

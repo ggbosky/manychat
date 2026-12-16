@@ -35,7 +35,7 @@ export interface InboundEvent {
 export type OutboundMessage =
   | { type: "text"; text: string; quickReplies?: { title: string; payload: string }[] }
   | { type: "media"; mediaType: "image" | "video" | "audio"; url: string }
-  | { type: "link"; title: string; subtitle?: string; url: string; buttonTitle: string; imageUrl?: string };
+  | { type: "link"; title: string; subtitle?: string; body?: string; url: string; buttonTitle: string; imageUrl?: string };
 
 export type SendTarget = { kind: "user"; id: string } | { kind: "comment"; commentId: string };
 
@@ -75,4 +75,6 @@ export interface ChannelAdapter {
   replyToComment(commentId: string, text: string): Promise<SendResult>;
   fetchProfile(contactExternalId: string): Promise<ContactProfile | null>;
   listMedia(): Promise<MediaItem[]>;
+  /** Whether the contact follows the business account; null = unknown. */
+  isFollowing(contactExternalId: string): Promise<boolean | null>;
 }

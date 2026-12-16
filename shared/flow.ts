@@ -36,13 +36,16 @@ export type ConditionRule =
   | { type: "field_is_set"; field_id: string }
   | { type: "field_compare"; field_id: string; op: "eq" | "neq" | "gt" | "lt" | "contains"; value: string }
   | { type: "contact_status"; status: ContactStatus }
-  | { type: "is_new_contact" };
+  | { type: "is_new_contact" }
+  /** Instagram: does the contact follow the business account (is_user_follow_business). */
+  | { type: "follows_account" };
 
 export interface NodeDataMap {
   start: Record<string, never>;
   send_message: { text: string; quick_replies?: QuickReply[] };
   send_media: { media_type: "image" | "video" | "audio"; url: string };
-  send_link: { title: string; subtitle?: string; url: string; button_title: string; image_url?: string };
+  /** `body` (long text, ≤640) switches to a text+button message; `title` is then optional. */
+  send_link: { title: string; subtitle?: string; body?: string; url: string; button_title: string; image_url?: string };
   add_tag: { tag_id: string };
   remove_tag: { tag_id: string };
   set_field: { field_id: string; value: string };
@@ -232,7 +235,9 @@ export function validateFlow(flow: Flow, refs: ValidationRefs = {}): FlowIssue[]
         break;
       case "send_link": {
         const data = n.data as NodeDataMap["send_link"];
-        if (!data.title?.trim()) err("Odkaz musí mít nadpis.", n.id);
+        if (data.body?.trim()) {
+          if (data.body.length > 640) err("Text zprávy s tlačítkem může mít nejvýše 640 znaků.", n.id);
+        } else if (!data.title?.trim()) err("Odkaz musí mít nadpis.", n.id);
         if (!isHttpsUrl(data.url ?? "")) err("Odkaz musí začínat https://.", n.id);
         if (!data.button_title?.trim()) err("Tlačítko odkazu musí mít text.", n.id);
         if (data.image_url && !isHttpsUrl(data.image_url)) err("Obrázek odkazu musí mít HTTPS adresu.", n.id);

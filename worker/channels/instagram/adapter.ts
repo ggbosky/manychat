@@ -14,6 +14,8 @@ function toPayload(msg: OutboundMessage): Record<string, unknown> {
     case "media":
       return { attachment: { type: msg.mediaType, payload: { url: msg.url } } };
     case "link":
+      if (msg.body)
+        return { attachment: { type: "template", payload: { template_type: "button", text: msg.body, buttons: [{ type: "web_url", url: msg.url, title: msg.buttonTitle }] } } };
       return {
         attachment: {
           type: "template",
@@ -102,6 +104,18 @@ export class InstagramAdapter implements ChannelAdapter {
       return { name: p.name, username: p.username, avatarUrl: p.profile_pic };
     } catch {
       return null; // Profile is optional (user may have restricted access)
+    }
+  }
+
+  async isFollowing(igsid: string): Promise<boolean | null> {
+    try {
+      const p = await graph<{ is_user_follow_business?: boolean }>(this.env, `/${encodeURIComponent(igsid)}`, {
+        token: this.token,
+        query: { fields: "is_user_follow_business" },
+      });
+      return typeof p.is_user_follow_business === "boolean" ? p.is_user_follow_business : null;
+    } catch {
+      return null;
     }
   }
 

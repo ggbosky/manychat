@@ -367,13 +367,14 @@ export async function executeRun(ctx: EngineCtx, runId: string, input: ResumeInp
         const d = node.data as NodeDataMap["send_link"];
         const msg: OutboundMessage = {
           type: "link",
-          title: renderTemplate(d.title, vars()).slice(0, 80),
+          title: renderTemplate(d.title ?? "", vars()).slice(0, 80),
+          body: d.body?.trim() ? renderTemplate(d.body, vars()).slice(0, 640) : undefined,
           subtitle: d.subtitle ? renderTemplate(d.subtitle, vars()).slice(0, 80) : undefined,
           url: d.url,
           buttonTitle: d.button_title.slice(0, 20),
           imageUrl: d.image_url || undefined,
         };
-        return (await deliver(node, msg, `${msg.title} – ${d.url}`)) ?? { t: "next", handle: "out" };
+        return (await deliver(node, msg, `${msg.body ?? msg.title} – ${d.url}`)) ?? { t: "next", handle: "out" };
       }
       case "add_tag": {
         const d = node.data as NodeDataMap["add_tag"];
@@ -411,8 +412,16 @@ export async function executeRun(ctx: EngineCtx, runId: string, input: ResumeInp
           .run();
         return { t: "next", handle: "out" };
       }
-      case "condition":
+      case "condition": {
+        if ((node.data as NodeDataMap["condition"]).rules.some((r) => r.type === "follows_account")) {
+          try {
+            snap.follows = await (await getAdapterOnce()).isFollowing(contact.external_id);
+          } catch {
+            snap.follows = null;
+          }
+        }
         return { t: "next", handle: evalCondition(node.data as NodeDataMap["condition"], snap) ? "true" : "false" };
+      }
       case "random_split": {
         const d = node.data as NodeDataMap["random_split"];
         return { t: "next", handle: `b${pickWeighted(d.weights, Math.random())}` };

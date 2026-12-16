@@ -194,3 +194,13 @@ describe("webhook parsing", () => {
     expect(parseWebhook(null)).toEqual([]);
   });
 });
+
+import { buildCommentDmFlow, DEFAULT_COMMENT_DM } from "../shared/commentFlow";
+import { validateFlow as validateFlowCd } from "../shared/flow";
+describe("comment → DM wizard flow", () => {
+  it.each([true, false])("generates a valid flow (follow gate: %s)", (followGate) => {
+    const flow = buildCommentDmFlow({ ...DEFAULT_COMMENT_DM, followGate, url: "https://example.com/shop" });
+    expect(validateFlowCd(flow).filter((i) => i.severity === "error")).toEqual([]);
+    expect(flow.nodes.some((n) => n.type === "condition")).toBe(followGate);
+  });
+});

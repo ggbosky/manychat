@@ -10,6 +10,8 @@ export interface ContactSnapshot {
   /** field_id → type */
   fieldTypes: Map<string, string>;
   lastMessage: string | null;
+  /** Filled by the runner only when a condition needs it (extra API call). */
+  follows?: boolean | null;
 }
 
 function compare(type: string | undefined, raw: string | null | undefined, op: string, expected: string): boolean {
@@ -56,6 +58,8 @@ export function evalRule(rule: ConditionRule, c: ContactSnapshot): boolean {
       return c.status === rule.status;
     case "is_new_contact":
       return c.isNew;
+    case "follows_account":
+      return c.follows === true;
     default:
       return false;
   }

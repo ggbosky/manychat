@@ -72,7 +72,7 @@ export function ApiSupportNote({ type }: { type: TriggerType }) {
   );
 }
 
-function MediaPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+export function MediaPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   const { account } = useSession();
   const [open, setOpen] = useState(false);
   const media = useQuery({ queryKey: ["a", account?.id, "/media"], queryFn: () => aApi<any>("/media"), enabled: open, retry: false });

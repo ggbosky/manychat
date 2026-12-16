@@ -71,6 +71,7 @@ const RULE_TYPES: { value: ConditionRule["type"]; label: string }[] = [
   { value: "field_compare", label: "Pole porovnat" },
   { value: "contact_status", label: "Stav kontaktu je" },
   { value: "is_new_contact", label: "Je nový kontakt" },
+  { value: "follows_account", label: "Uživatel sleduje váš účet" },
 ];
 
 function defaultRule(type: ConditionRule["type"]): ConditionRule {
@@ -86,6 +87,8 @@ function defaultRule(type: ConditionRule["type"]): ConditionRule {
       return { type, field_id: "", op: "eq", value: "" };
     case "contact_status":
       return { type, status: "lead" };
+    case "follows_account":
+      return { type: "follows_account" };
     default:
       return { type: "is_new_contact" };
   }
@@ -187,6 +190,7 @@ export function NodeProperties({ node, onChange, lookups, selfId }: { node: Flow
     case "send_link":
       return (
         <div className="space-y-4">
+          <Field label="Text zprávy s tlačítkem (volitelné)" hint="Když vyplníte, pošle se dlouhý text (do 640 znaků) s tlačítkem místo karty."><Textarea value={d.body ?? ""} maxLength={640} onChange={(e) => set({ body: e.target.value })} /></Field>
           <Field label="Nadpis karty"><Input value={d.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} /></Field>
           <Field label="Podnadpis (volitelné)"><Input value={d.subtitle ?? ""} maxLength={80} onChange={(e) => set({ subtitle: e.target.value })} /></Field>
           <Field label="URL odkazu" hint="Musí začínat https://"><Input value={d.url} onChange={(e) => set({ url: e.target.value })} placeholder="https://" /></Field>

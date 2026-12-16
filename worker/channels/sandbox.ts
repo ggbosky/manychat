@@ -21,6 +21,11 @@ export class SandboxAdapter implements ChannelAdapter {
     return null;
   }
 
+  /** Simulated follower – except ids containing "nefollow", so the follow gate can be tested. */
+  async isFollowing(id: string): Promise<boolean | null> {
+    return !id.toLowerCase().includes("nefollow");
+  }
+
   async listMedia(): Promise<MediaItem[]> {
     return [];
   }

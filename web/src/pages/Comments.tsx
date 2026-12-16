@@ -1,4 +1,8 @@
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, Wand2 } from "lucide-react";
+import { useState } from "react";
+import { CommentWizard } from "@/features/CommentWizard";
+import { Button } from "@/components/ui";
+import { useSession } from "@/lib/session";
 import { RequireAccount } from "@/components/RequireAccount";
 import { Badge, Card, CardHeader, EmptyState, ErrorState, PageHeader, Skeleton } from "@/components/ui";
 import { TriggerList } from "@/features/TriggerList";
@@ -13,12 +17,16 @@ const REPLY: Record<string, { label: string; tone: "success" | "danger" | "neutr
 
 export function CommentsPage() {
   const q = useA<any>("/comments", { refetchInterval: 30_000 });
+  const [wizard, setWizard] = useState(false);
+  const { can } = useSession();
   return (
     <RequireAccount>
       <PageHeader
         title="Komentáře"
         description="Automatické reakce na komentáře pod příspěvky a reely: veřejná odpověď pod komentář a/nebo soukromá zpráva autorovi."
+        actions={can("admin") ? <Button onClick={() => setWizard(true)}><Wand2 className="size-4" />Průvodce: komentář → DM</Button> : undefined}
       />
+      <CommentWizard open={wizard} onClose={() => setWizard(false)} />
       <TriggerList
         types={["comment"]}
         emptyIcon={MessageCircle}

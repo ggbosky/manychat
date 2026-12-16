@@ -54,6 +54,8 @@ export class InstagramAdapter implements ChannelAdapter {
     private env: Env,
     private token: string,
     private igUserId: string,
+    /** Token belongs to a Facebook Page (send via /me/messages); otherwise a user token acting on the IG account. */
+    private viaPage = false,
   ) {}
 
   async send(target: SendTarget, message: OutboundMessage, opts?: { humanAgentTag?: boolean }): Promise<SendResult> {
@@ -66,7 +68,7 @@ export class InstagramAdapter implements ChannelAdapter {
         body.messaging_type = "MESSAGE_TAG";
         body.tag = "HUMAN_AGENT";
       }
-      const res = await graph<{ message_id?: string; recipient_id?: string }>(this.env, fbMode(this.env) ? "/me/messages" : `/${this.igUserId}/messages`, {
+      const res = await graph<{ message_id?: string; recipient_id?: string }>(this.env, fbMode(this.env) && this.viaPage ? "/me/messages" : `/${this.igUserId}/messages`, {
         method: "POST",
         token: this.token,
         json: body,

@@ -249,3 +249,27 @@ export async function fbGetIgProfile(env: Env, igId: string, token: string) {
     query: { fields: "username,name,profile_picture_url" },
   });
 }
+
+/** Instagram account ids the user granted (via granular scopes) – works without Page permissions. */
+export async function fbGrantedInstagramIds(env: Env, userToken: string): Promise<string[]> {
+  const r = await graph<{ data?: { granular_scopes?: { scope: string; target_ids?: string[] }[] } }>(env, "/debug_token", {
+    unversioned: false,
+    query: { input_token: userToken, access_token: `${env.META_APP_ID}|${env.META_APP_SECRET}` },
+  });
+  const ids = new Set<string>();
+  for (const g of r.data?.granular_scopes ?? [])
+    if (g.scope.startsWith("instagram_")) for (const id of g.target_ids ?? []) ids.add(String(id));
+  return [...ids];
+}
+
+export async function fbSubscribeIg(env: Env, igId: string, token: string) {
+  return graph<{ success?: boolean }>(env, `/${encodeURIComponent(igId)}/subscribed_apps`, {
+    method: "POST",
+    token,
+    query: { subscribed_fields: "messages,messaging_postbacks,messaging_seen,comments" },
+  });
+}
+
+export async function fbGetIgSubscriptions(env: Env, igId: string, token: string) {
+  return graph<{ data?: { subscribed_fields?: string[] }[] }>(env, `/${encodeURIComponent(igId)}/subscribed_apps`, { token });
+}

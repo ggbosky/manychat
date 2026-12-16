@@ -67,7 +67,20 @@ export async function refreshTokens(env: Env): Promise<void> {
 
 export async function refreshAccountToken(env: Env, acc: AccountRow): Promise<{ ok: boolean; error?: string }> {
   const db = env.DB;
-  if (fbMode(env)) return { ok: true }; // Page tokens obtained via Facebook Login do not expire.
+  if (fbMode(env)) {
+    // Page tokens never expire. A user token (no Page) cannot be refreshed server-side – ask the owner to reconnect.
+    if (safeJson<{ fb_page_id?: string }>(acc.settings, {}).fb_page_id) return { ok: true };
+    const expired = (acc.token_expires_at ?? 0) < now();
+    await notify(db, {
+      workspaceId: acc.workspace_id,
+      accountId: acc.id,
+      kind: expired ? "token_invalid" : "token_expiring",
+      title: `Přístup k účtu @${acc.username ?? acc.external_id} brzy vyprší`,
+      body: "Klikněte v sekci Připojené účty na „Připojit Instagram“ a přihlaste se znovu, jinak automatizace přestanou fungovat.",
+      dedupeKey: `token_refresh:${acc.id}`,
+    });
+    return { ok: false, error: "vyžaduje opětovné připojení" };
+  }
   try {
     const token = await decryptSecret(acc.access_token_enc!, env.ENCRYPTION_KEY!);
     const res = await refreshLongLived(env, token);

@@ -1,4 +1,5 @@
 import type { Env } from "../env";
+import { safeJson } from "../lib/util";
 import { decryptSecret } from "../lib/crypto";
 import type { AccountRow } from "../lib/types";
 import { InstagramAdapter } from "./instagram/adapter";
@@ -17,7 +18,7 @@ export async function getAdapter(env: Env, account: AccountRow, isTest: boolean)
     if (!account.access_token_enc) throw new ChannelUnavailableError("Účet nemá platný přístupový token – připojte ho znovu.");
     if (!env.ENCRYPTION_KEY) throw new ChannelUnavailableError("Chybí ENCRYPTION_KEY – token nelze dešifrovat.");
     const token = await decryptSecret(account.access_token_enc, env.ENCRYPTION_KEY);
-    return new InstagramAdapter(env, token, account.external_id);
+    return new InstagramAdapter(env, token, account.external_id, !!safeJson<{ fb_page_id?: string }>(account.settings, {}).fb_page_id);
   }
   throw new ChannelUnavailableError(`Kanál ${account.channel} není podporován.`);
 }

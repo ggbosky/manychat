@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { requireAccount, requireRole } from "../auth/middleware";
 import { clientIp, loadSession } from "../auth/session";
-import { graph, authorizeUrl, exchangeCode, exchangeLongLived, fbAuthorizeUrl, fbExchangeCode, fbGetIgProfile, fbGetSubscriptions, fbListPages, fbLongLived, fbMode, fbSubscribePage, getMe, getSubscriptions, graphVersion, subscribeApp } from "../channels/instagram/api";
+import { fbGetIgSubscriptions, fbGrantedInstagramIds, fbSubscribeIg, authorizeUrl, exchangeCode, exchangeLongLived, fbAuthorizeUrl, fbExchangeCode, fbGetIgProfile, fbGetSubscriptions, fbListPages, fbLongLived, fbMode, fbSubscribePage, getMe, getSubscriptions, graphVersion, subscribeApp } from "../channels/instagram/api";
 import type { AppEnv } from "../env";
 import { refreshAccountToken } from "../jobs/cron";
 import { decryptSecret, encryptSecret, newId, randomToken } from "../lib/crypto";
@@ -69,7 +69,7 @@ accountRoutes.patch("/:aid", requireRole("admin"), async (c) => {
 accountRoutes.post("/:aid/refresh-token", requireRole("admin"), async (c) => {
   const acc = c.get("account");
   if (acc.channel !== "instagram" || !acc.access_token_enc) throw badRequest("Účet nemá token k obnovení.");
-  if (fbMode(c.env)) throw badRequest("Token Facebook stránky nevyprší, obnova není potřeba.");
+  if (fbMode(c.env)) throw badRequest("Token se obnovuje opětovným připojením účtu (Připojit Instagram).");
   if (acc.token_refreshed_at && now() - acc.token_refreshed_at < 24 * 3600_000)
     throw badRequest("Meta dovoluje obnovit token nejdříve 24 hodin po jeho vydání.");
   const res = await refreshAccountToken(c.env, acc);
@@ -84,8 +84,8 @@ accountRoutes.post("/:aid/resubscribe", requireRole("admin"), async (c) => {
     const tok = await decryptSecret(acc.access_token_enc, c.env.ENCRYPTION_KEY);
     if (fbMode(c.env)) {
       const pageId = safeJson<{ fb_page_id?: string }>(acc.settings, {}).fb_page_id;
-      if (!pageId) throw new Error("U účtu chybí ID Facebook stránky – připojte jej znovu.");
-      await fbSubscribePage(c.env, pageId, tok);
+      if (pageId) await fbSubscribePage(c.env, pageId, tok);
+      else await fbSubscribeIg(c.env, acc.external_id, tok);
     } else await subscribeApp(c.env, tok);
     await c.env.DB.prepare(`UPDATE channel_accounts SET webhook_subscribed = 1, updated_at = ? WHERE id = ?`).bind(now(), acc.id).run();
     return c.json({ ok: true });
@@ -128,15 +128,14 @@ accountRoutes.get("/:aid/diagnostics", async (c) => {
   }
   try {
     const pageId = safeJson<{ fb_page_id?: string }>(acc.settings, {}).fb_page_id;
-    if (fbMode(env) && !pageId) throw new Error("U účtu chybí ID Facebook stránky – připojte jej znovu.");
-    const subs = fbMode(env) ? await fbGetSubscriptions(env, pageId!, token) : await getSubscriptions(env, token);
+    const subs = fbMode(env) ? (pageId ? await fbGetSubscriptions(env, pageId, token) : await fbGetIgSubscriptions(env, acc.external_id, token)) : await getSubscriptions(env, token);
     const fields = subs.data?.flatMap((d) => d.subscribed_fields ?? []) ?? [];
     checks.push({ id: "webhooks", label: "Odběr webhooků pro účet", ok: fields.includes("messages"), detail: fields.length ? fields.join(", ") : "Účet není přihlášen k odběru – klikněte na „Obnovit odběr webhooků“." });
   } catch (e) {
     checks.push({ id: "webhooks", label: "Odběr webhooků pro účet", ok: false, detail: (e as Error).message });
   }
   const exp = acc.token_expires_at;
-  if (fbMode(env)) checks.push({ id: "expiry", label: "Platnost tokenu", ok: true, detail: "token stránky nevyprší" });
+  if (fbMode(env) && safeJson<{ fb_page_id?: string }>(acc.settings, {}).fb_page_id) checks.push({ id: "expiry", label: "Platnost tokenu", ok: true, detail: "token stránky nevyprší" });
   else checks.push({ id: "expiry", label: "Platnost tokenu", ok: !!exp && exp > now(), detail: exp ? `do ${new Date(exp).toISOString().slice(0, 10)}` : "neznámá" });
   checks.push({
     id: "last_webhook",
@@ -230,41 +229,54 @@ async function connectViaFacebook(
   const short = await fbExchangeCode(env, code, redirectUri(env, c.req.url));
   const long = await fbLongLived(env, short.access_token);
   const allPages = await fbListPages(env, long.access_token);
-  const pages = allPages.filter((p) => p.access_token && p.instagram_business_account);
+  const pages: { id?: string; token: string; ig: { id: string; username?: string; name?: string; profile_picture_url?: string } }[] = [];
+  for (const p of allPages)
+    if (p.access_token && p.instagram_business_account) pages.push({ id: p.id, token: p.access_token, ig: p.instagram_business_account });
   if (!pages.length) {
-    let perms = "?";
+    // No Page permissions in the login configuration: use the Instagram accounts granted directly (granular scopes).
+    let ids: string[] = [];
+    let detail = "";
     try {
-      const r = await graph<{ data?: { permission: string; status: string }[] }>(env, "/me/permissions", { token: long.access_token });
-      perms = (r.data ?? []).filter((x) => x.status === "granted").map((x) => x.permission).join(", ") || "žádná";
+      ids = await fbGrantedInstagramIds(env, long.access_token);
     } catch (e) {
-      perms = `nelze zjistit (${(e as Error).message})`;
+      detail = (e as Error).message;
     }
-    throw new ApiError(
-      400,
-      `Nenalezena Facebook stránka s propojeným Instagram profesionálním účtem (stránek: ${allPages.length}, s Instagramem: ${allPages.filter((p) => p.instagram_business_account).length}, udělená oprávnění: ${perms}). Propojte Instagram se stránkou a v přihlašovacím okně vyberte stránku i Instagram účet.`,
-    );
+    for (const igId of ids) {
+      try {
+        const ig = await fbGetIgProfile(env, igId, long.access_token);
+        pages.push({ token: long.access_token, ig: { id: String(ig.id ?? igId), username: ig.username, name: ig.name, profile_picture_url: ig.profile_picture_url } });
+      } catch (e) {
+        detail = (e as Error).message;
+      }
+    }
+    if (!pages.length)
+      throw new ApiError(
+        400,
+        `Nenalezen žádný přiřazený Instagram profesionální účet (stránek: ${allPages.length}, přiřazených Instagram účtů: ${ids.length}${detail ? `, chyba: ${detail}` : ""}). V přihlašovacím okně vyberte Instagram účet.`,
+      );
   }
   const t = now();
   let lastId = "";
   let allSubscribed = true;
   for (const p of pages) {
-    const ig = p.instagram_business_account!;
+    const ig = p.ig;
     const existing = await env.DB.prepare(`SELECT id, workspace_id FROM channel_accounts WHERE channel = 'instagram' AND external_id = ?`).bind(ig.id).first<{ id: string; workspace_id: string }>();
     if (existing && existing.workspace_id !== st.workspace_id) throw new ApiError(409, "Tento Instagram účet je už připojen v jiném pracovním prostoru.");
     const id = existing?.id ?? newId("acc");
-    const enc = await encryptSecret(p.access_token!, env.ENCRYPTION_KEY!);
+    const enc = await encryptSecret(p.token, env.ENCRYPTION_KEY!);
     await env.DB.prepare(
       `INSERT INTO channel_accounts (id, workspace_id, channel, external_id, username, name, avatar_url, status, access_token_enc, token_expires_at, token_refreshed_at, permissions, settings, created_at, updated_at)
-       VALUES (?1, ?2, 'instagram', ?3, ?4, ?5, ?6, 'active', ?7, NULL, ?8, '[]', ?9, ?8, ?8)
+       VALUES (?1, ?2, 'instagram', ?3, ?4, ?5, ?6, 'active', ?7, ?10, ?8, '[]', ?9, ?8, ?8)
        ON CONFLICT (channel, external_id) DO UPDATE SET username = excluded.username, name = excluded.name, avatar_url = excluded.avatar_url,
-         status = 'active', status_detail = NULL, access_token_enc = excluded.access_token_enc, token_expires_at = NULL,
+         status = 'active', status_detail = NULL, access_token_enc = excluded.access_token_enc, token_expires_at = excluded.token_expires_at,
          token_refreshed_at = excluded.token_refreshed_at, settings = json_patch(channel_accounts.settings, excluded.settings), updated_at = excluded.updated_at`,
     )
-      .bind(id, st.workspace_id, ig.id, ig.username ?? null, ig.name ?? null, ig.profile_picture_url ?? null, enc, t, JSON.stringify({ fb_page_id: p.id }))
+      .bind(id, st.workspace_id, ig.id, ig.username ?? null, ig.name ?? null, ig.profile_picture_url ?? null, enc, t, JSON.stringify(p.id ? { fb_page_id: p.id } : {}), p.id || !long.expires_in ? null : t + long.expires_in * 1000)
       .run();
     let subscribed = false;
     try {
-      await fbSubscribePage(env, p.id, p.access_token!);
+      if (p.id) await fbSubscribePage(env, p.id, p.token);
+      else await fbSubscribeIg(env, ig.id, p.token);
       subscribed = true;
     } catch (e) {
       await writeLog(env.DB, { workspaceId: st.workspace_id, accountId: id, level: "error", type: "oauth", result: "failed", message: `Přihlášení k webhookům selhalo: ${(e as Error).message}` });

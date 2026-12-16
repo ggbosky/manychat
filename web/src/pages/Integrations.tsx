@@ -38,7 +38,8 @@ export function IntegrationsPage() {
   if (q.isLoading) return <Skeleton className="h-96" />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const d = q.data;
-  const allOk = Object.values(d.config).every(Boolean);
+  const visible = SECRETS.filter((s) => !s.mode || s.mode === d.loginMode);
+  const allOk = visible.every((s) => d.config[s.key]);
   return (
     <>
       <PageHeader
@@ -50,7 +51,7 @@ export function IntegrationsPage() {
         <Card>
           <CardHeader title="Serverové proměnné" description="Zobrazuje se jen, zda jsou nastavené – ne jejich hodnoty." icon={KeyRound} />
           <ul className="divide-y divide-line">
-            {SECRETS.filter((s) => !s.mode || s.mode === d.loginMode).map((s) => (
+            {visible.map((s) => (
               <li key={s.key} className="flex items-start gap-3 px-5 py-3">
                 {d.config[s.key] ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /> : <XCircle className="mt-0.5 size-4 shrink-0 text-danger" />}
                 <div className="min-w-0">
@@ -110,7 +111,11 @@ export function IntegrationsPage() {
           <h3 className="mb-2 font-semibold text-fg">Postup nastavení (zkráceně)</h3>
           <ol className="list-decimal space-y-1.5 pl-5">
             <li>Na <a className="text-accent hover:underline" href="https://developers.facebook.com/apps" target="_blank" rel="noreferrer">developers.facebook.com/apps <ExternalLink className="inline size-3" /></a> vytvořte aplikaci typu Business a přidejte produkt Instagram.</li>
-            <li>V části „API setup with Instagram login“ zkopírujte App ID a App Secret a nastavte je: <code>npx wrangler secret put IG_APP_ID</code> atd.</li>
+            {d.loginMode === "facebook" ? (
+              <li>Aplikace používá přihlášení přes Facebook (Facebook Login for Business): nastavte <code>META_APP_ID</code>, <code>META_CONFIG_ID</code> (konfigurace s uživatelským tokenem) a <code>META_APP_SECRET</code>.</li>
+            ) : (
+              <li>V části „API setup with Instagram login“ zkopírujte App ID a App Secret a nastavte je: <code>npx wrangler secret put IG_APP_ID</code> atd.</li>
+            )}
             <li>V „Configure webhooks“ zadejte Callback URL a verify token výše, potvrďte a zapněte pole <i>messages, messaging_postbacks, messaging_seen, comments</i>.</li>
             <li>V „Set up Instagram business login“ přidejte redirect URI výše.</li>
             <li>Na stránce <b>Připojené účty</b> klikněte na „Připojit Instagram“.</li>

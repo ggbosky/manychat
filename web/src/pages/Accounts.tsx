@@ -142,7 +142,7 @@ export function AccountsPage() {
         <h3 className="mb-2 font-semibold text-fg">Co je potřeba pro připojení Instagramu</h3>
         <ol className="list-decimal space-y-1 pl-5">
           <li>Profesionální Instagram účet (Business nebo Creator).</li>
-          <li>Meta aplikace s produktem „Instagram API with Instagram login“ a nastavenými údaji v sekci <b>Integrace</b>.</li>
+          <li>Meta aplikace s produktem Instagram (přihlášení přes Instagram nebo Facebook) a nastavenými údaji v sekci <b>Integrace</b>.</li>
           <li>Dokud aplikace není schválená v App Review (Advanced Access), funguje jen pro účty přidané jako testeři aplikace.</li>
           <li>V nastavení Instagramu: <i>Nastavení → Zprávy a odpovědi na příběhy → Ovládání zpráv → Připojené nástroje → Povolit přístup ke zprávám</i>.</li>
         </ol>

@@ -1,6 +1,6 @@
 import type { Env } from "../../env";
 import type { ChannelAdapter, ContactProfile, MediaItem, OutboundMessage, SendResult, SendTarget } from "../types";
-import { graph, GraphError } from "./api";
+import { fbMode, graph, GraphError } from "./api";
 
 function toPayload(msg: OutboundMessage): Record<string, unknown> {
   switch (msg.type) {
@@ -66,7 +66,7 @@ export class InstagramAdapter implements ChannelAdapter {
         body.messaging_type = "MESSAGE_TAG";
         body.tag = "HUMAN_AGENT";
       }
-      const res = await graph<{ message_id?: string; recipient_id?: string }>(this.env, `/${this.igUserId}/messages`, {
+      const res = await graph<{ message_id?: string; recipient_id?: string }>(this.env, fbMode(this.env) ? "/me/messages" : `/${this.igUserId}/messages`, {
         method: "POST",
         token: this.token,
         json: body,
@@ -104,7 +104,7 @@ export class InstagramAdapter implements ChannelAdapter {
   }
 
   async listMedia(): Promise<MediaItem[]> {
-    const res = await graph<{ data: MediaItem[] }>(this.env, "/me/media", {
+    const res = await graph<{ data: MediaItem[] }>(this.env, fbMode(this.env) ? `/${this.igUserId}/media` : "/me/media", {
       token: this.token,
       query: {
         fields: "id,caption,media_type,media_product_type,thumbnail_url,media_url,permalink,timestamp",

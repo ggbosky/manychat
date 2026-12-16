@@ -3,7 +3,7 @@
  * dashboard. It resumes waiting runs, retries failures, recovers from crashes, refreshes tokens
  * and applies data retention.
  */
-import { refreshLongLived } from "../channels/instagram/api";
+import { fbMode, refreshLongLived } from "../channels/instagram/api";
 import { executeRun } from "../engine/runner";
 import { processDueEvents } from "../engine/processor";
 import type { Env } from "../env";
@@ -67,6 +67,7 @@ export async function refreshTokens(env: Env): Promise<void> {
 
 export async function refreshAccountToken(env: Env, acc: AccountRow): Promise<{ ok: boolean; error?: string }> {
   const db = env.DB;
+  if (fbMode(env)) return { ok: true }; // Page tokens obtained via Facebook Login do not expire.
   try {
     const token = await decryptSecret(acc.access_token_enc!, env.ENCRYPTION_KEY!);
     const res = await refreshLongLived(env, token);

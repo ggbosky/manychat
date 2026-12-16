@@ -9,7 +9,7 @@ import { badRequest, forbidden, notFound } from "../lib/errors";
 import { audit } from "../lib/log";
 import { now, safeJson } from "../lib/util";
 import { body, zEmail, zName, zPassword } from "../lib/validate";
-import { DEFAULT_SUBSCRIBED_FIELDS, graphVersion, IG_SCOPES } from "../channels/instagram/api";
+import { DEFAULT_SUBSCRIBED_FIELDS, fbMode, graphVersion, IG_SCOPES } from "../channels/instagram/api";
 
 export const workspaceRoutes = new Hono<AppEnv>();
 
@@ -165,6 +165,8 @@ workspaceRoutes.get("/integrations/status", async (c) => {
   }
   return c.json({
     config: {
+      META_APP_ID: !!env.META_APP_ID,
+      META_CONFIG_ID: !!env.META_CONFIG_ID,
       IG_APP_ID: !!env.IG_APP_ID,
       IG_APP_SECRET: !!env.IG_APP_SECRET,
       META_APP_SECRET: !!env.META_APP_SECRET,
@@ -172,7 +174,8 @@ workspaceRoutes.get("/integrations/status", async (c) => {
       ENCRYPTION_KEY: encryptionKeyValid,
       APP_URL: !!env.APP_URL,
     },
-    igAppId: env.IG_APP_ID ?? null, // App ID is public (it is part of the OAuth URL)
+    loginMode: fbMode(env) ? "facebook" : "instagram",
+    igAppId: (fbMode(env) ? env.META_APP_ID : env.IG_APP_ID) ?? null, // App ID is public (it is part of the OAuth URL)
     graphVersion: graphVersion(env),
     scopes: IG_SCOPES,
     subscribedFields: (env.IG_SUBSCRIBED_FIELDS || DEFAULT_SUBSCRIBED_FIELDS).split(","),

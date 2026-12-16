@@ -5,9 +5,11 @@ import { useToast } from "@/components/ui/overlay";
 import { api } from "@/lib/api";
 import { fmtDateTime, fmtRelative } from "@/lib/format";
 
-const SECRETS: { key: string; label: string; where: string }[] = [
-  { key: "IG_APP_ID", label: "Instagram App ID", where: "Meta for Developers → vaše aplikace → Instagram → API setup with Instagram login → Instagram app ID" },
-  { key: "IG_APP_SECRET", label: "Instagram App Secret", where: "Tamtéž → Instagram app secret (tlačítko Show)" },
+const SECRETS: { key: string; label: string; where: string; mode?: "facebook" | "instagram" }[] = [
+  { key: "META_APP_ID", label: "Meta App ID (přihlášení přes Facebook)", where: "App settings → Základní → App ID", mode: "facebook" },
+  { key: "META_CONFIG_ID", label: "Configuration ID", where: "Případ použití Instagram → API setup → 1. Configure your app → Configuration ID", mode: "facebook" },
+  { key: "IG_APP_ID", mode: "instagram", label: "Instagram App ID", where: "Meta for Developers → vaše aplikace → Instagram → API setup with Instagram login → Instagram app ID" },
+  { key: "IG_APP_SECRET", mode: "instagram", label: "Instagram App Secret", where: "Tamtéž → Instagram app secret (tlačítko Show)" },
   { key: "META_APP_SECRET", label: "Meta App Secret", where: "App settings → Basic → App secret (použije se k ověření podpisu webhooků)" },
   { key: "WEBHOOK_VERIFY_TOKEN", label: "Webhook verify token", where: "Libovolný náhodný řetězec – stejný zadáte v Meta při konfiguraci webhooku" },
   { key: "ENCRYPTION_KEY", label: "Šifrovací klíč tokenů", where: "32 náhodných bajtů v base64 (openssl rand -base64 32)" },
@@ -48,7 +50,7 @@ export function IntegrationsPage() {
         <Card>
           <CardHeader title="Serverové proměnné" description="Zobrazuje se jen, zda jsou nastavené – ne jejich hodnoty." icon={KeyRound} />
           <ul className="divide-y divide-line">
-            {SECRETS.map((s) => (
+            {SECRETS.filter((s) => !s.mode || s.mode === d.loginMode).map((s) => (
               <li key={s.key} className="flex items-start gap-3 px-5 py-3">
                 {d.config[s.key] ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /> : <XCircle className="mt-0.5 size-4 shrink-0 text-danger" />}
                 <div className="min-w-0">
@@ -74,7 +76,7 @@ export function IntegrationsPage() {
           <Card className="p-5 text-[13px]">
             <div className="grid grid-cols-[160px_1fr] gap-y-2">
               <span className="text-muted">Graph API verze</span><span>{d.graphVersion}</span>
-              <span className="text-muted">Instagram App ID</span><span>{d.igAppId ?? "–"}</span>
+              <span className="text-muted">App ID</span><span>{d.igAppId ?? "–"}</span>
               <span className="text-muted">Oprávnění (scopes)</span><span className="flex flex-wrap gap-1">{d.scopes.map((s: string) => <Badge key={s}>{s}</Badge>)}</span>
               <span className="text-muted">Odebírané události</span><span className="flex flex-wrap gap-1">{d.subscribedFields.map((s: string) => <Badge key={s}>{s}</Badge>)}</span>
               <span className="text-muted">Registrace nových uživatelů</span><span>{d.signupOpen ? <Badge tone="warning">otevřená</Badge> : <Badge tone="success">uzavřená</Badge>}</span>

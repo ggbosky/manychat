@@ -5,6 +5,13 @@
 import type { Env } from "../../env";
 
 export const IG_GRAPH = "https://graph.instagram.com";
+export const FB_GRAPH = "https://graph.facebook.com";
+
+/**
+ * Newer Meta apps use Facebook Login for Business ("Unified login"): OAuth via facebook.com with a configuration id,
+ * Page access tokens and graph.facebook.com. Enabled when META_APP_ID + META_CONFIG_ID are set.
+ */
+export const fbMode = (env: Env) => !!(env.META_APP_ID && env.META_CONFIG_ID);
 export const IG_OAUTH_AUTHORIZE = "https://www.instagram.com/oauth/authorize";
 export const IG_OAUTH_TOKEN = "https://api.instagram.com/oauth/access_token";
 
@@ -55,11 +62,11 @@ interface GraphOpts {
 }
 
 export async function graph<T = unknown>(env: Env, path: string, opts: GraphOpts = {}): Promise<T> {
-  const base = opts.base ?? IG_GRAPH;
+  const base = opts.base ?? (fbMode(env) ? FB_GRAPH : IG_GRAPH);
   const url = new URL(opts.unversioned || opts.base ? `${base}${path}` : `${base}/${graphVersion(env)}${path}`);
   for (const [k, v] of Object.entries(opts.query ?? {})) if (v !== undefined) url.searchParams.set(k, v);
   const headers: Record<string, string> = {};
-  if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+  if (opts.token) headers.Authorization = fbMode(env) ? `OAuth ${opts.token}` : `Bearer ${opts.token}`;
   let body: BodyInit | undefined;
   if (opts.json !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -179,5 +186,66 @@ export async function subscribeApp(env: Env, token: string) {
 export async function getSubscriptions(env: Env, token: string) {
   return graph<{ data?: { subscribed_fields?: string[]; name?: string; id?: string }[] }>(env, "/me/subscribed_apps", {
     token,
+  });
+}
+
+
+// ───────── Facebook Login for Business (Unified login) ─────────
+
+export function fbAuthorizeUrl(env: Env, redirectUri: string, state: string): string {
+  const u = new URL(`https://www.facebook.com/${graphVersion(env)}/dialog/oauth`);
+  u.searchParams.set("client_id", env.META_APP_ID ?? "");
+  u.searchParams.set("redirect_uri", redirectUri);
+  u.searchParams.set("config_id", env.META_CONFIG_ID ?? "");
+  u.searchParams.set("response_type", "code");
+  u.searchParams.set("override_default_response_type", "true");
+  u.searchParams.set("state", state);
+  return u.toString();
+}
+
+export async function fbExchangeCode(env: Env, code: string, redirectUri: string) {
+  return graph<{ access_token: string }>(env, "/oauth/access_token", {
+    query: { client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET, redirect_uri: redirectUri, code },
+  });
+}
+
+export async function fbLongLived(env: Env, token: string) {
+  return graph<{ access_token: string; expires_in?: number }>(env, "/oauth/access_token", {
+    query: { grant_type: "fb_exchange_token", client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET, fb_exchange_token: token },
+  });
+}
+
+export interface FbPage {
+  id: string;
+  name?: string;
+  access_token?: string;
+  instagram_business_account?: { id: string; username?: string; name?: string; profile_picture_url?: string };
+}
+
+/** Pages the user granted, with their linked Instagram professional account and Page token. */
+export async function fbListPages(env: Env, userToken: string) {
+  const r = await graph<{ data?: FbPage[] }>(env, "/me/accounts", {
+    token: userToken,
+    query: { fields: "id,name,access_token,instagram_business_account{id,username,name,profile_picture_url}", limit: "100" },
+  });
+  return r.data ?? [];
+}
+
+export async function fbSubscribePage(env: Env, pageId: string, pageToken: string) {
+  return graph<{ success?: boolean }>(env, `/${encodeURIComponent(pageId)}/subscribed_apps`, {
+    method: "POST",
+    token: pageToken,
+    query: { subscribed_fields: "messages,messaging_postbacks,messaging_seen" },
+  });
+}
+
+export async function fbGetSubscriptions(env: Env, pageId: string, pageToken: string) {
+  return graph<{ data?: { subscribed_fields?: string[] }[] }>(env, `/${encodeURIComponent(pageId)}/subscribed_apps`, { token: pageToken });
+}
+
+export async function fbGetIgProfile(env: Env, igId: string, token: string) {
+  return graph<{ id: string; username?: string; name?: string; profile_picture_url?: string }>(env, `/${encodeURIComponent(igId)}`, {
+    token,
+    query: { fields: "username,name,profile_picture_url" },
   });
 }

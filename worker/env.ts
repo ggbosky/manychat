@@ -3,6 +3,9 @@ export interface Env {
   ASSETS: Fetcher;
   /** base64 32-byte key for AES-GCM token encryption (secret). */
   ENCRYPTION_KEY?: string;
+  /** Facebook Login ("Unified login") mode – used by newer Meta apps without Instagram App ID. */
+  META_APP_ID?: string;
+  META_CONFIG_ID?: string;
   IG_APP_ID?: string;
   IG_APP_SECRET?: string;
   META_APP_SECRET?: string;

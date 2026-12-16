@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { requireAccount, requireRole } from "../auth/middleware";
 import { clientIp, loadSession } from "../auth/session";
-import { authorizeUrl, exchangeCode, exchangeLongLived, fbAuthorizeUrl, fbExchangeCode, fbGetIgProfile, fbGetSubscriptions, fbListPages, fbLongLived, fbMode, fbSubscribePage, getMe, getSubscriptions, graphVersion, subscribeApp } from "../channels/instagram/api";
+import { graph, authorizeUrl, exchangeCode, exchangeLongLived, fbAuthorizeUrl, fbExchangeCode, fbGetIgProfile, fbGetSubscriptions, fbListPages, fbLongLived, fbMode, fbSubscribePage, getMe, getSubscriptions, graphVersion, subscribeApp } from "../channels/instagram/api";
 import type { AppEnv } from "../env";
 import { refreshAccountToken } from "../jobs/cron";
 import { decryptSecret, encryptSecret, newId, randomToken } from "../lib/crypto";
@@ -229,9 +229,21 @@ async function connectViaFacebook(
   const back = (q: string) => c.redirect(`/accounts?${q}`);
   const short = await fbExchangeCode(env, code, redirectUri(env, c.req.url));
   const long = await fbLongLived(env, short.access_token);
-  const pages = (await fbListPages(env, long.access_token)).filter((p) => p.access_token && p.instagram_business_account);
-  if (!pages.length)
-    throw new ApiError(400, "Ve zvolených datech není žádná Facebook stránka s propojeným Instagram profesionálním účtem. Propojte Instagram se stránkou a zkuste to znovu.");
+  const allPages = await fbListPages(env, long.access_token);
+  const pages = allPages.filter((p) => p.access_token && p.instagram_business_account);
+  if (!pages.length) {
+    let perms = "?";
+    try {
+      const r = await graph<{ data?: { permission: string; status: string }[] }>(env, "/me/permissions", { token: long.access_token });
+      perms = (r.data ?? []).filter((x) => x.status === "granted").map((x) => x.permission).join(", ") || "žádná";
+    } catch (e) {
+      perms = `nelze zjistit (${(e as Error).message})`;
+    }
+    throw new ApiError(
+      400,
+      `Nenalezena Facebook stránka s propojeným Instagram profesionálním účtem (stránek: ${allPages.length}, s Instagramem: ${allPages.filter((p) => p.instagram_business_account).length}, udělená oprávnění: ${perms}). Propojte Instagram se stránkou a v přihlašovacím okně vyberte stránku i Instagram účet.`,
+    );
+  }
   const t = now();
   let lastId = "";
   let allSubscribed = true;
